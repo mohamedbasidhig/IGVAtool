@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NexusClean — PRO v3.0</title>
+<title>NexusClean — PRO v4.0</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config={darkMode:'class',theme:{extend:{colors:{darkbg:'#070a13',cardbg:'#0f172a',bordercolor:'#1e293b',accentblue:'#38bdf8',accentglow:'#0284c7'},fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
@@ -32,9 +32,9 @@ textarea,input{color-scheme:dark}
   <div>
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25"><i class="fa-solid fa-wand-magic-sparkles text-white"></i></div>
-      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">NexusClean <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-full align-middle ml-2">PRO v3.0</span></h1>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">NexusClean <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-full align-middle ml-2">PRO v4.0</span></h1>
     </div>
-    <p class="text-slate-400 text-xs sm:text-sm mt-1">Reservation formatting and AI-assisted internal host messages.</p>
+    <p class="text-slate-400 text-xs sm:text-sm mt-1">Reservation formatting, host-team messages, and work logging.</p>
   </div>
 </header>
 
@@ -143,32 +143,67 @@ textarea,input{color-scheme:dark}
     <div>
       <label class="field-label"><i class="fa-solid fa-quote-left text-cyan-400 mr-1.5"></i>2. Guest's Original Message (Optional)</label>
       <textarea id="hostGuestMessage" class="control h-36 resize-y custom-scrollbar" placeholder="Paste the guest's exact message here, if available..."></textarea>
-      <p class="text-[11px] text-slate-500 mt-2">Short messages can be included in the final host message. Longer messages will be summarized instead.</p>
+      <p class="text-[11px] text-slate-500 mt-2">Short messages (up to 200 characters) are included verbatim. Longer messages are omitted from the quoted section.</p>
     </div>
     <div>
       <label class="field-label"><i class="fa-solid fa-pen-to-square text-cyan-400 mr-1.5"></i>3. Notes / What Should the Team Check?</label>
-      <textarea id="hostNotes" class="control h-36 resize-y custom-scrollbar" placeholder="Type what happened, what the guest needs, or what you want the team to check. The AI will correct mistakes and create a concise summary."></textarea>
-      <p class="text-[11px] text-slate-500 mt-2">You can write naturally, even with spelling or grammar mistakes.</p>
+      <textarea id="hostNotes" class="control h-36 resize-y custom-scrollbar" placeholder="Enter the situation and what the team needs to check. You can rephrase this separately using any writing tool, then paste it here."></textarea>
+      <p class="text-[11px] text-slate-500 mt-2">This text is placed into the message as written. Review and edit it before copying.</p>
     </div>
   </div>
 
   <div class="flex flex-col sm:flex-row gap-3 mb-6">
-    <button id="generateHostButton" onclick="generateHostMessage()" class="flex-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate Host Message with AI</span></button>
+    <button id="buildHostButton" onclick="buildHostMessage()" class="flex-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-file-circle-plus"></i><span>Build Host Message</span></button>
     <button onclick="resetHostForm()" class="px-6 py-3.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-medium rounded-xl text-slate-200 flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-right"></i>Reset</button>
   </div>
 
   <div>
     <div class="flex items-center justify-between gap-3 mb-2">
-      <label for="hostOutput" class="field-label mb-0"><i class="fa-solid fa-file-circle-check text-emerald-400 mr-1.5"></i>4. Generated Host Message</label>
+      <label for="hostOutput" class="field-label mb-0"><i class="fa-solid fa-file-circle-check text-emerald-400 mr-1.5"></i>4. Editable Host Message</label>
       <span class="text-[10px] text-slate-500">Editable before copying</span>
     </div>
-    <textarea id="hostOutput" class="control min-h-56 resize-y font-mono text-sm leading-relaxed custom-scrollbar" placeholder="Your generated host message will appear here. You can edit it before copying..."></textarea>
+    <textarea id="hostOutput" class="control min-h-56 resize-y font-mono text-sm leading-relaxed custom-scrollbar" placeholder="Your formatted host/team message will appear here. Edit it before copying..."></textarea>
     <button onclick="copyHostMessage()" class="w-full mt-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-copy"></i>Copy Host Message</button>
   </div>
-  <p class="text-[11px] text-slate-500 mt-5"><i class="fa-solid fa-shield-halved mr-1"></i>AI is used only when you click Generate. Review the result before sending it to the team.</p>
+  <p class="text-[11px] text-slate-500 mt-5"><i class="fa-solid fa-circle-info mr-1"></i>This tool formats your details and notes; it does not use AI or rewrite your wording. Review the result before sending it to the team.</p>
 </section>
 
-<footer class="border-t border-slate-800 mt-8 pt-4 text-center text-[10px] text-slate-600">NexusClean PRO v3.0</footer>
+
+<!-- WORK LOGGER -->
+<section id="loggerPanel" class="hidden">
+  <div class="mb-5">
+    <h2 class="text-lg font-semibold text-white">Work Logger</h2>
+    <p class="text-xs text-slate-400 mt-1">Prepare one complete tracking row, then copy it directly into the next empty row in your existing Google Sheet.</p>
+  </div>
+  <div class="flex flex-wrap gap-2 mb-5">
+    <button onclick="fillLoggerFromFormatter()" class="px-3.5 py-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/20 text-xs font-semibold text-cyan-300"><i class="fa-solid fa-arrow-down-wide-short mr-2"></i>Use details from Reservation Formatter</button>
+    <button onclick="fillLoggerFromHost()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300"><i class="fa-solid fa-arrow-down mr-2"></i>Use details from Host Message</button>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+    <div><label class="field-label">Date</label><input id="logDate" type="date" class="control"></div>
+    <div><label class="field-label">Shift</label><select id="logShift" class="control"><option value="">Select shift</option><option>Early</option><option>Mid</option><option>Night</option></select></div>
+    <div><label class="field-label">Pod</label><select id="logPod" class="control"><option value="">Select pod</option><option>Alpha</option><option>Bravo</option><option>Charlie</option></select></div>
+    <div><label class="field-label">Account Name</label><input id="logAccount" class="control" placeholder="Account / client name"></div>
+    <div><label class="field-label">Reservation Code</label><input id="logResCode" class="control" placeholder="Reservation code"></div>
+    <div><label class="field-label">Property Name</label><input id="logProperty" class="control" placeholder="Property name"></div>
+    <div><label class="field-label">Guest Name</label><input id="logGuest" class="control" placeholder="Guest name"></div>
+    <div><label class="field-label">Agent Name</label><input id="logAgent" class="control" value="MOHAMED BASIDH"></div>
+    <div><label class="field-label">Resolution Derived From</label><select id="logResolution" class="control"><option value="">Select source</option><option>Own Draft</option><option>AI Draft</option><option>Template</option><option>Team Instruction</option><option>Other</option></select></div>
+    <div><label class="field-label">Reached out to the Client</label><select id="logReached" class="control"><option value="">Select status</option><option>REACHED THE HOST</option><option>REACHED THE GUEST</option><option>NOT REQUIRED</option><option>PENDING</option></select></div>
+    <div class="sm:col-span-2"><label class="field-label">Worked On — Exact Message Sent to the Guest</label><textarea id="logWorkedOn" class="control min-h-40 resize-y custom-scrollbar" placeholder="Paste the exact guest-facing reply you sent. Keep the original wording and line breaks."></textarea><p class="text-[11px] text-slate-500 mt-2">This field records the actual reply sent to the guest, not the internal message to the team.</p></div>
+  </div>
+  <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4 mb-5">
+    <div class="flex items-center justify-between gap-3 mb-2"><h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Tracking row preview</h3><span class="text-[10px] text-cyan-300">11 columns · tab-delimited</span></div>
+    <textarea id="logPreview" readonly class="control h-28 font-mono text-xs text-emerald-300 resize-y" placeholder="Your row preview will appear here after you fill in the fields."></textarea>
+    <p class="text-[11px] text-slate-500 mt-2">The message will remain inside one spreadsheet cell, including its line breaks.</p>
+  </div>
+  <div class="flex flex-col sm:flex-row gap-3">
+    <button onclick="copyLoggerRow()" class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-copy"></i>Copy Row for Google Sheets</button>
+    <button onclick="resetLogger()" class="px-6 py-3.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-medium rounded-xl text-slate-200"><i class="fa-solid fa-rotate-right mr-2"></i>Reset</button>
+  </div>
+</section>
+
+<footer class="border-t border-slate-800 mt-8 pt-4 text-center text-[10px] text-slate-600">NexusClean PRO v4.0</footer>
 </main>
 
 <script>
@@ -178,11 +213,13 @@ let parsedData={resId:'',propName:'',custName:'',fullResponse:'',companyName:''}
 document.getElementById('companyInput').addEventListener('input',processData);
 
 function switchTab(tab){
-  const formatter=tab==='formatter';
+  const formatter=tab==='formatter', host=tab==='host', logger=tab==='logger';
   document.getElementById('formatterPanel').classList.toggle('hidden',!formatter);
-  document.getElementById('hostPanel').classList.toggle('hidden',formatter);
+  document.getElementById('hostPanel').classList.toggle('hidden',!host);
+  document.getElementById('loggerPanel').classList.toggle('hidden',!logger);
   document.getElementById('tabFormatter').classList.toggle('active',formatter);
-  document.getElementById('tabHost').classList.toggle('active',!formatter);
+  document.getElementById('tabHost').classList.toggle('active',host);
+  document.getElementById('tabLogger').classList.toggle('active',logger);
   hideToast();
 }
 
@@ -342,45 +379,26 @@ function resetHostForm(){
   ['hostReservationRaw','hostGuestName','hostResCode','hostProperty','hostCheckin','hostCheckout','hostGuestMessage','hostNotes','hostOutput'].forEach(id=>document.getElementById(id).value='');
   validateHostDates();
 }
-async function generateHostMessage(){
+function buildHostMessage(){
   const guestName=document.getElementById('hostGuestName').value.trim();
   const reservationCode=document.getElementById('hostResCode').value.trim();
   const property=document.getElementById('hostProperty').value.trim();
   const checkin=document.getElementById('hostCheckin').value;
   const checkout=document.getElementById('hostCheckout').value;
   const guestMessage=document.getElementById('hostGuestMessage').value.trim();
-  const notes=document.getElementById('hostNotes').value.trim();
-  if(!guestName||!reservationCode||!property||!checkin||!checkout){
-    showToast('Please check that guest name, reservation code, property and both dates are filled in.',true);return;
-  }
+  const notes=document.getElementById('hostNotes').value.trim().replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n');
+  if(!guestName||!reservationCode||!property||!checkin||!checkout){showToast('Please check that guest name, reservation code, property and both dates are filled in.',true);return;}
   if(!validateHostDates()){showToast('Check-out must be after check-in.',true);return;}
   if(!guestMessage&&!notes){showToast('Please enter the guest message or notes for the team.',true);return;}
-  const button=document.getElementById('generateHostButton');
-  button.disabled=true;
-  button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i><span>Generating message...</span>';
-  try{
-    const response=await fetch('/api/host-message',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        guestName,reservationCode,property,
-        checkin:formatDateForMessage(checkin),
-        checkout:formatDateForMessage(checkout),
-        guestMessage,notes
-      })
-    });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'The AI service could not generate the message.');
-    if(!data.message)throw new Error('The AI service returned an empty message.');
-    document.getElementById('hostOutput').value=data.message.trim();
-    showToast('Host message generated. Review or edit it before copying.');
-  }catch(error){
-    showToast(error.message||'Something went wrong while generating the message.',true);
-  }finally{
-    button.disabled=false;
-    button.innerHTML='<i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate Host Message with AI</span>';
-  }
+  const parts=[`Guest Name: ${guestName}`,`Res. ${reservationCode}`,`Property: ${property}`,`Check-in: ${formatDateForMessage(checkin)}`,`Check-out: ${formatDateForMessage(checkout)}`];
+  if(guestMessage&&guestMessage.length<=200)parts.push('',`Guest message: ${guestMessage}`);
+  if(notes)parts.push('',notes);
+  let result=parts.join('\n');
+  if(!/(kindly advise|kindly check|please advise|please check|please follow up)[.!]?$/i.test(result.trim()))result+='\n\nKindly advise.';
+  document.getElementById('hostOutput').value=result;
+  showToast('Host message formatted. Review and edit it before copying.');
 }
+
 async function copyHostMessage(){
   const text=document.getElementById('hostOutput').value;
   if(!text.trim()){showToast('Generate or enter a host message first.',true);return;}
@@ -395,7 +413,60 @@ async function copyHostMessage(){
   }
 }
 
-window.addEventListener('load',()=>{processData();});
+
+/* ---------------- WORK LOGGER ---------------- */
+const loggerIds=['logDate','logShift','logPod','logAccount','logResCode','logProperty','logGuest','logWorkedOn','logAgent','logResolution','logReached'];
+function loggerValues(){return loggerIds.map(id=>document.getElementById(id).value.trim());}
+function formatDateForSheet(value){if(!value)return '';const [y,m,d]=value.split('-');return `${m}/${d}/${y}`;}
+function localToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function updateLoggerPreview(){
+  const values=loggerValues();
+  const row=[values[0]?formatDateForSheet(values[0]):'',values[1],values[2],values[3],values[4],values[5],values[6],values[7],values[8],values[9],values[10]];
+  document.getElementById('logPreview').value=row.join('\t');
+}
+function fillLoggerFromFormatter(){
+  processData();
+  document.getElementById('logAccount').value=parsedData.companyName||'';
+  document.getElementById('logResCode').value=parsedData.resId||'';
+  document.getElementById('logProperty').value=parsedData.propName||'';
+  document.getElementById('logGuest').value=parsedData.custName||'';
+  document.getElementById('logWorkedOn').value=parsedData.fullResponse||'';
+  updateLoggerPreview();
+  showToast('Reservation details and the exact guest reply were copied into the Work Logger fields.');
+}
+function fillLoggerFromHost(){
+  document.getElementById('logResCode').value=document.getElementById('hostResCode').value.trim();
+  document.getElementById('logProperty').value=document.getElementById('hostProperty').value.trim();
+  document.getElementById('logGuest').value=document.getElementById('hostGuestName').value.trim();
+  updateLoggerPreview();
+  showToast('Reservation details copied from Host Message. Add the exact guest reply in Worked On.');
+}
+function resetLogger(){
+  loggerIds.forEach(id=>{if(id==='logAgent')document.getElementById(id).value='MOHAMED BASIDH';else document.getElementById(id).value='';});
+  document.getElementById('logDate').value=localToday();
+  updateLoggerPreview();
+}
+function copyLoggerRow(){
+  const values=loggerValues();
+  const required=[0,1,2,3,4,5,6,7,8,9,10];
+  const missing=required.filter(i=>!values[i]);
+  if(missing.length){showToast('Please complete all 11 fields before copying the tracking row.',true);return;}
+  const fields=[values[0]?formatDateForSheet(values[0]):'',...values.slice(1)];
+  const html=fields.map((value,index)=>`<td${index===7?' style="white-space:pre-wrap"':''}>${index===7?escapeHtml(value).replace(/\r?\n/g,'<br>'):escapeHtml(value)}</td>`).join('');
+  const htmlString=`<table><tbody><tr>${html}</tr></tbody></table>`;
+  const plain=fields.join('\t');
+  if(navigator.clipboard&&window.ClipboardItem){
+    const item=new ClipboardItem({'text/html':new Blob([htmlString],{type:'text/html'}),'text/plain':new Blob([plain],{type:'text/plain'})});
+    navigator.clipboard.write([item]).then(()=>showToast('Tracking row copied. Paste it into the next empty Google Sheets row.')).catch(()=>fallbackLoggerCopy(plain));
+  }else fallbackLoggerCopy(plain);
+}
+function fallbackLoggerCopy(text){
+  const area=document.getElementById('logPreview');area.value=text;area.focus();area.select();
+  const ok=document.execCommand('copy');showToast(ok?'Tracking row copied.':'Unable to copy automatically. Please select and copy the preview.',!ok);
+}
+loggerIds.forEach(id=>document.getElementById(id).addEventListener('input',updateLoggerPreview));
+
+window.addEventListener('load',()=>{processData();resetLogger();});
 </script>
 </body>
 </html>
