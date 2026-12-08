@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusClean — PRO v3.0</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={darkMode:'class',theme:{extend:{colors:{darkbg:'#070a13',cardbg:'#0f172a',bordercolor:'#1e293b',accentblue:'#38bdf8',accentglow:'#0284c7'},fontFamily:{sans:['Inter','sans-serif'],mono:['JetBrains Mono','monospace']}}}}
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+body{font-family:Inter,sans-serif;background:radial-gradient(circle at 50% 0%,#1e1b4b 0%,#070a13 70%);color:#f8fafc;min-height:100vh}
+.glass-panel{background:rgba(15,23,42,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.08);box-shadow:0 25px 50px -12px rgba(0,0,0,.7)}
+.custom-scrollbar::-webkit-scrollbar{width:6px}.custom-scrollbar::-webkit-scrollbar-track{background:rgba(15,23,42,.5)}.custom-scrollbar::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}.custom-scrollbar::-webkit-scrollbar-thumb:hover{background:#475569}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}.animate-fade-in{animation:fadeIn .3s ease-out forwards}
+textarea,input{color-scheme:dark}
+.tab-button{border:1px solid #334155;background:rgba(15,23,42,.65);color:#94a3b8}
+.tab-button.active{border-color:rgba(56,189,248,.5);background:rgba(8,145,178,.15);color:#67e8f9}
+.field-label{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin-bottom:8px}
+.control{width:100%;background:rgba(2,6,23,.75);border:1px solid #1e293b;border-radius:12px;padding:12px 14px;font-size:13px;color:#e2e8f0;outline:none}
+.control:focus{border-color:#38bdf8}
+.date-control{min-width:0;flex:1;background:rgba(2,6,23,.75);border:1px solid #1e293b;border-radius:10px;padding:9px;color:#e2e8f0}
+.step-button{width:38px;height:38px;flex-shrink:0;border:1px solid #334155;border-radius:10px;background:#1e293b;color:#cbd5e1}
+.step-button:hover{background:#334155}
+</style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-6 md:p-10">
+<main class="w-full max-w-5xl glass-panel rounded-2xl p-5 sm:p-8 md:p-10 transition-all duration-300">
+<header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-bordercolor pb-6 mb-6 gap-4">
+  <div>
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25"><i class="fa-solid fa-wand-magic-sparkles text-white"></i></div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">NexusClean <span class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 rounded-full align-middle ml-2">PRO v3.0</span></h1>
+    </div>
+    <p class="text-slate-400 text-xs sm:text-sm mt-1">Reservation formatting and AI-assisted internal host messages.</p>
+  </div>
+</header>
+
+<nav class="flex flex-col sm:flex-row gap-2 mb-6" aria-label="Application sections">
+  <button id="tabFormatter" class="tab-button active rounded-xl px-4 py-3 text-sm font-semibold text-left" onclick="switchTab('formatter')"><i class="fa-solid fa-table mr-2"></i>Reservation Formatter</button>
+  <button id="tabHost" class="tab-button rounded-xl px-4 py-3 text-sm font-semibold text-left" onclick="switchTab('host')"><i class="fa-solid fa-message mr-2"></i>Host Message</button>
+</nav>
+
+<div id="toast" class="hidden mb-6 p-4 rounded-xl text-sm flex items-center gap-3 animate-fade-in" role="status" aria-live="polite"><i id="toastIcon" class="fa-solid fa-circle-check text-lg"></i><span id="toastMessage"></span></div>
+
+<!-- EXISTING RESERVATION FORMATTER -->
+<section id="formatterPanel">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <div><h2 class="text-lg font-semibold text-white">Reservation Formatter</h2><p class="text-xs text-slate-400 mt-1">Transform reservation snippets into clean, tab-delimited Excel rows.</p></div>
+    <div class="flex items-center gap-2">
+      <button onclick="loadSampleData()" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/80 text-xs font-medium text-slate-300 flex items-center gap-2"><i class="fa-solid fa-bolt text-amber-400"></i> Sample Data</button>
+      <button onclick="resetAll()" class="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/80 text-xs font-medium text-slate-300 flex items-center gap-2"><i class="fa-solid fa-rotate-right text-slate-400"></i> Reset</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+    <div class="md:col-span-2">
+      <label class="field-label"><i class="fa-solid fa-building text-cyan-400 mr-1.5"></i>Select or Type Company Name</label>
+      <div class="relative">
+        <input id="companyInput" list="companyList" placeholder="Search company (e.g. Easy BNB)..." class="control pr-10">
+        <div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-slate-500"><i class="fa-solid fa-chevron-down text-xs"></i></div>
+      </div>
+      <datalist id="companyList">
+        <option>Easy BNB</option><option>OFFICIAL Vacation Homes LLC</option><option>S.A.S. Bnbrickeys</option><option>Clean Breaks</option><option>Summit Property group</option><option>Dacama Property</option><option>SM property UK</option><option>Tropical Stays Cairns</option><option>Phil Saunders</option><option>Sunset Residence LLC</option><option>Kelby Contreras</option><option>O'neal Vacation rentals</option><option>Air Management</option><option>Opulence</option><option>Trifecta Corporate</option><option>Christian Chernock</option><option>Military First B&amp;B Solutions</option><option>Limitless VR</option><option>Kirschan Blyden</option><option>Paul Chopra</option><option>Bold Sun</option><option>K &amp; K Apartments</option><option>Shanmugarasa Muhunthan</option><option>Centennial Properties</option><option>Sun Haven</option><option>Villa Key</option><option>The 4M Team</option><option>Power West</option><option>Jodie Kenney</option><option>Mountain sight Rental</option><option>Bow Vacation Property</option><option>Tulixs LLC</option><option>Casa City</option><option>The Base Stayz</option><option>ROM Properties</option><option>Rushmore Vacation Rentals</option><option>Barron Management Group</option><option>Vacation Rentals LLC</option><option>Beam &amp; Barrel LLC</option><option>Bueno Bueno Vacation Stays</option><option>Luxury Stays Australia Pty Ltd</option><option>JB Stays</option><option>Beachcomber RV Retreats LLC</option><option>Lavallee Properties LLC</option><option>Sue’s City Rentals</option><option>Tahoe NORTH Rentals</option><option>Arrival Gateways</option><option>Epic Property</option><option>Fidum Company</option><option>Texan Resorts</option><option>Skandi Stays</option><option>Carolina Palm Vacations</option><option>PK Properties</option><option>LC Guest House</option><option>Strongford Hospitality (Jasper Miami)</option><option>JStays Vacations</option><option>Segura Luxury LLC (The Gold Nests Vacation Rentals)</option><option>Välkka Management &amp; Concierge Services</option><option>Metis Nola</option><option>Get Red-y Vacations</option><option>Astoundinn LDA</option>
+      </datalist>
+    </div>
+    <div>
+      <label class="field-label"><i class="fa-solid fa-file-lines text-cyan-400 mr-1.5"></i>1. Reservation Details Block</label>
+      <textarea id="rawDetails" oninput="processData()" placeholder="Paste name, property, ID, dates block here..." class="control h-40 font-mono resize-none custom-scrollbar"></textarea>
+    </div>
+    <div>
+      <label class="field-label"><i class="fa-solid fa-message text-cyan-400 mr-1.5"></i>2. Agent Response Box</label>
+      <textarea id="rawResponse" oninput="processData()" placeholder="Paste the exact reply sent to the guest here..." class="control h-40 font-mono resize-none custom-scrollbar"></textarea>
+    </div>
+  </div>
+  <div class="mb-6 p-4 rounded-xl bg-slate-900/50 border border-bordercolor">
+    <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between"><span><i class="fa-solid fa-eye text-cyan-400 mr-1.5"></i>Parsed Field Breakdown</span><span class="text-[10px] text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20 font-sans font-medium">Live Sync</span></h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80"><div class="text-slate-500 text-[10px] uppercase mb-1">Res ID</div><div id="previewResId" class="text-cyan-300 font-semibold truncate">—</div></div>
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80"><div class="text-slate-500 text-[10px] uppercase mb-1">Property</div><div id="previewProp" class="text-cyan-300 font-semibold truncate">—</div></div>
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80"><div class="text-slate-500 text-[10px] uppercase mb-1">Customer</div><div id="previewCust" class="text-cyan-300 font-semibold truncate">—</div></div>
+      <div class="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80"><div class="text-slate-500 text-[10px] uppercase mb-1">Company</div><div id="previewComp" class="text-cyan-300 font-semibold truncate">—</div></div>
+    </div>
+  </div>
+  <div class="mb-6">
+    <label class="field-label"><i class="fa-solid fa-table text-emerald-400 mr-1.5"></i>Excel / Google Sheets Ready Output (Tab-Delimited)</label>
+    <textarea id="output" readonly placeholder="Formatted horizontal string will appear here..." class="control h-28 font-mono text-emerald-400 resize-none custom-scrollbar"></textarea>
+  </div>
+  <div class="flex flex-col sm:flex-row gap-3.5">
+    <button onclick="copyTableToClipboard()" class="flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2.5"><i class="fa-solid fa-clipboard text-base"></i><span>Copy Horizontally for Excel / Google Sheets</span></button>
+    <button onclick="processData()" class="sm:w-auto px-6 py-3.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-medium rounded-xl text-slate-200 flex items-center justify-center gap-2"><i class="fa-solid fa-arrows-rotate text-xs"></i>Re-Parse</button>
+  </div>
+</section>
+
+<!-- NEW HOST MESSAGE WORKFLOW -->
+<section id="hostPanel" class="hidden">
+  <div class="mb-5">
+    <h2 class="text-lg font-semibold text-white">Host Message Generator</h2>
+    <p class="text-xs text-slate-400 mt-1">Create concise, corrected internal messages for the team.</p>
+  </div>
+
+  <div class="mb-5">
+    <label class="field-label"><i class="fa-solid fa-address-card text-cyan-400 mr-1.5"></i>1. Reservation Details</label>
+    <textarea id="hostReservationRaw" class="control h-40 font-mono resize-y custom-scrollbar" placeholder="Paste the reservation block here...&#10;&#10;Silvia Lattinger&#10;·&#10;Brock Street&#10;Property information&#10;Feb 4, 2027 - Feb 7, 2027&#10;·&#10;3&#10;·&#10;BC-lmq8D2D67" oninput="parseHostReservation()"></textarea>
+    <p class="text-[11px] text-slate-500 mt-2">The details below are extracted automatically. Please check them before generating the message.</p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+    <div>
+      <label class="field-label">Guest Name</label>
+      <input id="hostGuestName" class="control" placeholder="Guest name">
+    </div>
+    <div>
+      <label class="field-label">Reservation Code</label>
+      <input id="hostResCode" class="control" placeholder="Reservation code">
+    </div>
+    <div class="sm:col-span-2">
+      <label class="field-label">Property</label>
+      <input id="hostProperty" class="control" placeholder="Property name">
+    </div>
+    <div>
+      <label class="field-label">Check-in Date</label>
+      <div class="flex items-center gap-2">
+        <button class="step-button" type="button" aria-label="Move check-in one day earlier" onclick="adjustDate('hostCheckin',-1)"><i class="fa-solid fa-minus"></i></button>
+        <input id="hostCheckin" type="date" class="date-control" onchange="validateHostDates()">
+        <button class="step-button" type="button" aria-label="Move check-in one day later" onclick="adjustDate('hostCheckin',1)"><i class="fa-solid fa-plus"></i></button>
+      </div>
+    </div>
+    <div>
+      <label class="field-label">Check-out Date</label>
+      <div class="flex items-center gap-2">
+        <button class="step-button" type="button" aria-label="Move check-out one day earlier" onclick="adjustDate('hostCheckout',-1)"><i class="fa-solid fa-minus"></i></button>
+        <input id="hostCheckout" type="date" class="date-control" onchange="validateHostDates()">
+        <button class="step-button" type="button" aria-label="Move check-out one day later" onclick="adjustDate('hostCheckout',1)"><i class="fa-solid fa-plus"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hostDateWarning" class="hidden mb-5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Check-out must be after check-in.</div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+    <div>
+      <label class="field-label"><i class="fa-solid fa-quote-left text-cyan-400 mr-1.5"></i>2. Guest's Original Message (Optional)</label>
+      <textarea id="hostGuestMessage" class="control h-36 resize-y custom-scrollbar" placeholder="Paste the guest's exact message here, if available..."></textarea>
+      <p class="text-[11px] text-slate-500 mt-2">Short messages can be included in the final host message. Longer messages will be summarized instead.</p>
+    </div>
+    <div>
+      <label class="field-label"><i class="fa-solid fa-pen-to-square text-cyan-400 mr-1.5"></i>3. Notes / What Should the Team Check?</label>
+      <textarea id="hostNotes" class="control h-36 resize-y custom-scrollbar" placeholder="Type what happened, what the guest needs, or what you want the team to check. The AI will correct mistakes and create a concise summary."></textarea>
+      <p class="text-[11px] text-slate-500 mt-2">You can write naturally, even with spelling or grammar mistakes.</p>
+    </div>
+  </div>
+
+  <div class="flex flex-col sm:flex-row gap-3 mb-6">
+    <button id="generateHostButton" onclick="generateHostMessage()" class="flex-1 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate Host Message with AI</span></button>
+    <button onclick="resetHostForm()" class="px-6 py-3.5 bg-slate-800/90 hover:bg-slate-700 border border-slate-700 font-medium rounded-xl text-slate-200 flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-right"></i>Reset</button>
+  </div>
+
+  <div>
+    <div class="flex items-center justify-between gap-3 mb-2">
+      <label for="hostOutput" class="field-label mb-0"><i class="fa-solid fa-file-circle-check text-emerald-400 mr-1.5"></i>4. Generated Host Message</label>
+      <span class="text-[10px] text-slate-500">Editable before copying</span>
+    </div>
+    <textarea id="hostOutput" class="control min-h-56 resize-y font-mono text-sm leading-relaxed custom-scrollbar" placeholder="Your generated host message will appear here. You can edit it before copying..."></textarea>
+    <button onclick="copyHostMessage()" class="w-full mt-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-copy"></i>Copy Host Message</button>
+  </div>
+  <p class="text-[11px] text-slate-500 mt-5"><i class="fa-solid fa-shield-halved mr-1"></i>AI is used only when you click Generate. Review the result before sending it to the team.</p>
+</section>
+
+<footer class="border-t border-slate-800 mt-8 pt-4 text-center text-[10px] text-slate-600">NexusClean PRO v3.0</footer>
+</main>
+
+<script>
+/* ---------------- EXISTING RESERVATION FORMATTER ---------------- */
+let parsedData={resId:'',propName:'',custName:'',fullResponse:'',companyName:''};
+
+document.getElementById('companyInput').addEventListener('input',processData);
+
+function switchTab(tab){
+  const formatter=tab==='formatter';
+  document.getElementById('formatterPanel').classList.toggle('hidden',!formatter);
+  document.getElementById('hostPanel').classList.toggle('hidden',formatter);
+  document.getElementById('tabFormatter').classList.toggle('active',formatter);
+  document.getElementById('tabHost').classList.toggle('active',!formatter);
+  hideToast();
+}
+
+function loadSampleData(){
+  document.getElementById('companyInput').value='Easy BNB';
+  document.getElementById('rawDetails').value='Lisa Laprade\n·\nLIE08 ERNA\n\nSep 20, 2026 - Oct 1, 2026\n·\n11\n·\nHMEDAKZETP';
+  document.getElementById('rawResponse').value="That's great to hear, Andrea!\n\nWe hope you had a lovely stay with us, and we are here to welcome you back anytime! Safe travels!\n\nJames\nClean Break Team";
+  processData();
+}
+
+function processData(){
+  const raw=document.getElementById('rawDetails').value.trim();
+  const response=document.getElementById('rawResponse').value;
+  const company=document.getElementById('companyInput').value.trim();
+  let resId='',propName='',custName='',nonDot=[];
+  const lines=raw.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  for(const line of lines){
+    let lower=line.toLowerCase();
+    if(line==='·'||line==='•'||lower.includes('svg')||/^\d+$/.test(line))continue;
+    if(months.some(m=>lower.includes(m))||line.includes('2026')||line.includes('2027')||/\d{1,2}\/\d{1,2}/.test(line)||lower.includes('property information'))continue;
+    if((line.includes('-')&&line.length>=7&&!line.includes(' '))||/^[A-Z0-9]{8,15}$/.test(line)){
+      if(!resId){resId=line;continue;}
+    }
+    nonDot.push(line);
+  }
+  if(nonDot.length)custName=nonDot[0];
+  for(let i=0;i<lines.length;i++){
+    if((lines[i]==='·'||lines[i]==='•')&&i>0&&i+1<lines.length){
+      let n=lines[i+1],lo=n.toLowerCase();
+      if(!months.some(m=>lo.includes(m))&&!n.includes('2026')&&!n.includes('2027')&&!/^\d+$/.test(n)){
+        propName=n;break;
+      }
+    }
+  }
+  if(!propName&&nonDot.length>1&&nonDot[1]!==resId)propName=nonDot[1];
+  parsedData={resId:resId.trim(),propName:propName.trim(),custName:custName.trim(),fullResponse:response,companyName:company};
+  document.getElementById('previewResId').innerText=parsedData.resId||'—';
+  document.getElementById('previewProp').innerText=parsedData.propName||'—';
+  document.getElementById('previewCust').innerText=parsedData.custName||'—';
+  document.getElementById('previewComp').innerText=company||'—';
+  document.getElementById('output').value=[company,parsedData.resId,parsedData.propName,parsedData.custName,response].join('\t');
+}
+
+function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+function copyTableToClipboard(){
+  processData();
+  if(!parsedData.resId&&!parsedData.custName&&!document.getElementById('rawDetails').value.trim()){
+    showToast('Please enter reservation text first!',true);return;
+  }
+  const fields=[parsedData.companyName,parsedData.resId,parsedData.propName,parsedData.custName,parsedData.fullResponse];
+  const htmlCells=fields.map((f,i)=>`<td${i===4?' style="white-space:pre-wrap"':''}>${i===4?escapeHtml(f).replace(/\r?\n/g,'<br>'):escapeHtml(f)}</td>`).join('');
+  const htmlString=`<table><tbody><tr>${htmlCells}</tr></tbody></table>`;
+  const textString=fields.map(f=>String(f)).join('\t');
+  if(navigator.clipboard&&window.ClipboardItem){
+    const item=new ClipboardItem({'text/html':new Blob([htmlString],{type:'text/html'}),'text/plain':new Blob([textString],{type:'text/plain'})});
+    navigator.clipboard.write([item]).then(()=>showToast('Copied! Paste into Google Sheets — the response stays in one cell with its line breaks.')).catch(()=>fallbackCopy(textString));
+  }else fallbackCopy(textString);
+}
+
+function fallbackCopy(text){
+  const out=document.getElementById('output');
+  out.value=text;out.select();document.execCommand('copy');
+  showToast('Copied using fallback without quotation marks. For multiline responses, paste into Google Sheets using a modern browser.');
+}
+
+function showToast(message,isError=false){
+  const t=document.getElementById('toast');
+  document.getElementById('toastMessage').innerText=message;
+  document.getElementById('toastIcon').className=isError?'fa-solid fa-circle-exclamation text-lg':'fa-solid fa-circle-check text-lg';
+  t.className=(isError?'mb-6 p-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400':'mb-6 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400')+' text-sm flex items-center gap-3 transition-all duration-300 animate-fade-in';
+  t.classList.remove('hidden');
+  clearTimeout(window.toastTimer);
+  window.toastTimer=setTimeout(()=>t.classList.add('hidden'),3500);
+}
+function hideToast(){document.getElementById('toast').classList.add('hidden');}
+
+function resetAll(){
+  document.getElementById('companyInput').value='';
+  document.getElementById('rawDetails').value='';
+  document.getElementById('rawResponse').value='';
+  document.getElementById('output').value='';
+  ['previewResId','previewProp','previewCust','previewComp'].forEach(id=>document.getElementById(id).innerText='—');
+  parsedData={resId:'',propName:'',custName:'',fullResponse:'',companyName:''};
+}
+
+/* ---------------- HOST MESSAGE WORKFLOW ---------------- */
+const hostFields=['hostGuestName','hostResCode','hostProperty','hostCheckin','hostCheckout'];
+function parseHostReservation(){
+  const raw=document.getElementById('hostReservationRaw').value;
+  const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length)return;
+  const cleaned=lines.filter(x=>x!=='·'&&x!=='•');
+  let name='',property='',resCode='',dateLine='';
+  const datePattern=/([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})\s*(?:-|–|to)\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i;
+  for(const line of cleaned){
+    const match=line.match(datePattern);
+    if(match){dateLine=line;break;}
+  }
+  if(cleaned.length)name=cleaned[0];
+  const propIndex=cleaned.findIndex(x=>/^property information$/i.test(x));
+  if(propIndex>0)property=cleaned[propIndex-1];
+  if(!property){
+    const dateIndex=dateLine?cleaned.indexOf(dateLine):-1;
+    if(dateIndex>0){
+      for(let i=dateIndex-1;i>=0;i--){
+        if(!/^property information$/i.test(cleaned[i])&&!/^\d+$/.test(cleaned[i])){property=cleaned[i];break;}
+      }
+    }
+  }
+  const codeLine=cleaned.find(x=>/^(?:BC[-_])?[A-Za-z0-9][A-Za-z0-9-]{5,}$/i.test(x)&&x!==name&&x!==property);
+  if(codeLine)resCode=codeLine;
+  setIfPresent('hostGuestName',name);
+  setIfPresent('hostProperty',property);
+  setIfPresent('hostResCode',resCode);
+  if(dateLine){
+    const match=dateLine.match(datePattern);
+    const inDate=parseFlexibleDate(match[1]);
+    const outDate=parseFlexibleDate(match[2]);
+    if(inDate)setIfPresent('hostCheckin',inDate);
+    if(outDate)setIfPresent('hostCheckout',outDate);
+  }
+  validateHostDates();
+}
+function setIfPresent(id,value){
+  if(value&&document.getElementById(id))document.getElementById(id).value=value;
+}
+function parseFlexibleDate(value){
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return '';
+  const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function adjustDate(id,amount){
+  const input=document.getElementById(id);
+  if(!input.value)return;
+  const parts=input.value.split('-').map(Number);
+  const d=new Date(parts[0],parts[1]-1,parts[2],12);
+  d.setDate(d.getDate()+amount);
+  input.value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  validateHostDates();
+}
+function formatDateForMessage(value){
+  if(!value)return '';
+  const [y,m,d]=value.split('-').map(Number);
+  return new Date(y,m-1,d,12).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+function validateHostDates(){
+  const ci=document.getElementById('hostCheckin').value;
+  const co=document.getElementById('hostCheckout').value;
+  const invalid=Boolean(ci&&co&&co<=ci);
+  document.getElementById('hostDateWarning').classList.toggle('hidden',!invalid);
+  return !invalid;
+}
+function resetHostForm(){
+  ['hostReservationRaw','hostGuestName','hostResCode','hostProperty','hostCheckin','hostCheckout','hostGuestMessage','hostNotes','hostOutput'].forEach(id=>document.getElementById(id).value='');
+  validateHostDates();
+}
+async function generateHostMessage(){
+  const guestName=document.getElementById('hostGuestName').value.trim();
+  const reservationCode=document.getElementById('hostResCode').value.trim();
+  const property=document.getElementById('hostProperty').value.trim();
+  const checkin=document.getElementById('hostCheckin').value;
+  const checkout=document.getElementById('hostCheckout').value;
+  const guestMessage=document.getElementById('hostGuestMessage').value.trim();
+  const notes=document.getElementById('hostNotes').value.trim();
+  if(!guestName||!reservationCode||!property||!checkin||!checkout){
+    showToast('Please check that guest name, reservation code, property and both dates are filled in.',true);return;
+  }
+  if(!validateHostDates()){showToast('Check-out must be after check-in.',true);return;}
+  if(!guestMessage&&!notes){showToast('Please enter the guest message or notes for the team.',true);return;}
+  const button=document.getElementById('generateHostButton');
+  button.disabled=true;
+  button.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i><span>Generating message...</span>';
+  try{
+    const response=await fetch('/api/host-message',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        guestName,reservationCode,property,
+        checkin:formatDateForMessage(checkin),
+        checkout:formatDateForMessage(checkout),
+        guestMessage,notes
+      })
+    });
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'The AI service could not generate the message.');
+    if(!data.message)throw new Error('The AI service returned an empty message.');
+    document.getElementById('hostOutput').value=data.message.trim();
+    showToast('Host message generated. Review or edit it before copying.');
+  }catch(error){
+    showToast(error.message||'Something went wrong while generating the message.',true);
+  }finally{
+    button.disabled=false;
+    button.innerHTML='<i class="fa-solid fa-wand-magic-sparkles"></i><span>Generate Host Message with AI</span>';
+  }
+}
+async function copyHostMessage(){
+  const text=document.getElementById('hostOutput').value;
+  if(!text.trim()){showToast('Generate or enter a host message first.',true);return;}
+  try{
+    await navigator.clipboard.writeText(text);
+    showToast('Host message copied. You can now paste it wherever it needs to be sent.');
+  }catch(e){
+    const output=document.getElementById('hostOutput');
+    output.focus();output.select();
+    const ok=document.execCommand('copy');
+    showToast(ok?'Host message copied.':'Unable to copy automatically. Please select and copy the message.',!ok);
+  }
+}
+
+window.addEventListener('load',()=>{processData();});
+</script>
+</body>
+</html>
