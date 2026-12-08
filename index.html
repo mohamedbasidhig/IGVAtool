@@ -25,51 +25,10 @@ textarea,input{color-scheme:dark}
 .step-button{width:38px;height:38px;flex-shrink:0;border:1px solid #334155;border-radius:10px;background:#1e293b;color:#cbd5e1}
 .step-button:hover{background:#334155}
 </style>
-  <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 hover:bg-rose-500/20 text-xs font-semibold">
-  <i class="fa-solid fa-right-from-bracket mr-2"></i>Logout
-</button>
 </head>
 <body class="flex items-center justify-center p-3 sm:p-6 md:p-10">
-  <div id="loginScreen" class="w-full max-w-md glass-panel rounded-2xl p-8 sm:p-10">
-  <div class="text-center mb-8">
-    <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 mb-4">
-      <i class="fa-solid fa-wand-magic-sparkles text-white text-xl"></i>
-    </div>
-    <h1 class="text-3xl font-bold text-white">NexusClean</h1>
-    <p class="text-cyan-400 text-xs font-bold tracking-widest mt-2">PRO v4.0 · SECURE ACCESS</p>
-    <p class="text-slate-400 text-sm mt-4">Sign in to access your workspace.</p>
-  </div>
-
-  <form id="loginForm" class="space-y-5">
-    <div>
-      <label class="field-label">Username</label>
-      <input id="loginUsername" class="control" placeholder="Enter username" autocomplete="username" required>
-    </div>
-
-    <div>
-      <label class="field-label">Password</label>
-      <div class="relative">
-        <input id="loginPassword" type="password" class="control pr-12" placeholder="Enter password" autocomplete="current-password" required>
-        <button type="button" onclick="togglePassword()" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-          <i id="passwordEye" class="fa-solid fa-eye"></i>
-        </button>
-      </div>
-    </div>
-
-    <p id="loginError" class="hidden text-rose-400 text-xs">
-      <i class="fa-solid fa-circle-exclamation mr-1"></i>
-      Incorrect username or password.
-    </p>
-
-    <button type="submit" class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold py-3.5 rounded-xl shadow-lg">
-      <i class="fa-solid fa-lock-open mr-2"></i> Sign In
-    </button>
-  </form>
-
-  <p class="text-center text-[10px] text-slate-600 mt-8">AUTHORIZED ACCESS ONLY · NEXUSCLEAN PRO</p>
-</div>
-  
-<main id="appShell" style="display:none" class="w-full max-w-5xl glass-panel rounded-2xl p-5 sm:p-8 md:p-10 transition-all duration-300"><header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-bordercolor pb-6 mb-6 gap-4">
+<main class="w-full max-w-5xl glass-panel rounded-2xl p-5 sm:p-8 md:p-10 transition-all duration-300">
+<header class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-bordercolor pb-6 mb-6 gap-4">
   <div>
     <div class="flex items-center gap-3">
       <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/25"><i class="fa-solid fa-wand-magic-sparkles text-white"></i></div>
@@ -248,74 +207,6 @@ textarea,input{color-scheme:dark}
 </main>
 
 <script>
-
-  /* ---------------- BASIC LOGIN SYSTEM ---------------- */
-
-// CHANGE THESE TO YOUR OWN CREDENTIALS
-const LOGIN_USERNAME = "igva";
-const LOGIN_PASSWORD = "Welcome@@1234";
-
-const LOGIN_SESSION_KEY = "nexusclean_authenticated";
-
-function togglePassword() {
-  const password = document.getElementById("loginPassword");
-  const eye = document.getElementById("passwordEye");
-
-  if (password.type === "password") {
-    password.type = "text";
-    eye.className = "fa-solid fa-eye-slash";
-  } else {
-    password.type = "password";
-    eye.className = "fa-solid fa-eye";
-  }
-}
-
-function unlockApplication() {
-  document.getElementById("loginScreen").style.display = "none";
-  document.getElementById("appShell").style.display = "block";
-}
-
-function lockApplication() {
-  document.getElementById("appShell").style.display = "none";
-  document.getElementById("loginScreen").style.display = "block";
-
-  document.getElementById("loginPassword").value = "";
-  document.getElementById("loginError").classList.add("hidden");
-}
-
-document.getElementById("loginForm").addEventListener("submit", function(e) {
-  e.preventDefault();
-
-  const username = document.getElementById("loginUsername").value.trim();
-  const password = document.getElementById("loginPassword").value;
-
-  if (
-    username === LOGIN_USERNAME &&
-    password === LOGIN_PASSWORD
-  ) {
-    sessionStorage.setItem(LOGIN_SESSION_KEY, "true");
-    unlockApplication();
-    document.getElementById("loginPassword").value = "";
-  } else {
-    document.getElementById("loginError").classList.remove("hidden");
-    document.getElementById("loginPassword").value = "";
-  }
-});
-
-function logout() {
-  sessionStorage.removeItem(LOGIN_SESSION_KEY);
-  lockApplication();
-}
-
-window.addEventListener("load", function() {
-  if (sessionStorage.getItem(LOGIN_SESSION_KEY) === "true") {
-    unlockApplication();
-  } else {
-    lockApplication();
-  }
-});
-
-  
 /* ---------------- EXISTING RESERVATION FORMATTER ---------------- */
 let parsedData={resId:'',propName:'',custName:'',fullResponse:'',companyName:''};
 
