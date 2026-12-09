@@ -230,40 +230,108 @@ function loadSampleData(){
   processData();
 }
 
-function processData(){
-  const raw=document.getElementById('rawDetails').value.trim();
-  const response=document.getElementById('rawResponse').value;
-  const company=document.getElementById('companyInput').value.trim();
-  let resId='',propName='',custName='',nonDot=[];
-  const lines=raw.split('\n').map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);
-  const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-  for(const line of lines){
-    let lower=line.toLowerCase();
-    if(line==='·'||line==='•'||lower.includes('svg')||/^\d+$/.test(line))continue;
-    if(months.some(m=>lower.includes(m))||line.includes('2026')||line.includes('2027')||/\d{1,2}\/\d{1,2}/.test(line)||lower.includes('property information'))continue;
-    if((line.includes('-')&&line.length>=7&&!line.includes(' '))||/^[A-Z0-9]{8,15}$/.test(line)){
-      if(!resId){resId=line;continue;}
+function processData() {
+  const raw = document.getElementById('rawDetails').value.trim();
+  const response = document.getElementById('rawResponse').value;
+  const company = document.getElementById('companyInput').value.trim();
+
+  const knownCompanies = new Set(
+    Array.from(document.querySelectorAll('#companyList option')).map(o => o.value.trim().toLowerCase())
+  );
+
+  const lines = raw
+    .split('\n')
+    .map(l => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  const monthRegex = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
+  const codeRegex = /^(?:BC[-_])?[A-Z0-9]{6,15}$/i;
+
+  let resId = '';
+  let propName = '';
+  let custName = '';
+  const candidates = [];
+
+  for (const line of lines) {
+    const lower = line.toLowerCase();
+    if (
+      line === '·' ||
+      line === '•' ||
+      lower.includes('svg') ||
+      lower.includes('property information') ||
+      /^\d+$/.test(line) ||
+      monthRegex.test(line) ||
+      /\b20\d{2}\b/.test(line) ||
+      /\d{1,2}\/\d{1,2}/.test(line)
+    ) {
+      continue;
     }
-    nonDot.push(line);
+
+    if (!resId && ((line.includes('-') && line.length >= 7 && !line.includes(' ')) || codeRegex.test(line))) {
+      resId = line;
+      continue;
+    }
+
+    if (knownCompanies.has(lower)) {
+      continue;
+    }
+
+    candidates.push(line);
   }
-  if(nonDot.length)custName=nonDot[0];
-  for(let i=0;i<lines.length;i++){
-    if((lines[i]==='·'||lines[i]==='•')&&i>0&&i+1<lines.length){
-      let n=lines[i+1],lo=n.toLowerCase();
-      if(!months.some(m=>lo.includes(m))&&!n.includes('2026')&&!n.includes('2027')&&!/^\d+$/.test(n)){
-        propName=n;break;
+
+  // If a line appears right after a dot separator and looks like a listing/property title,
+  // prefer that for propName and take the remaining person-like line for custName.
+  for (let i = 0; i < lines.length - 1; i++) {
+    if (lines[i] === '·' || lines[i] === '•') {
+      const next = lines[i + 1];
+      if (candidates.includes(next) && !propName) {
+        propName = next;
       }
     }
   }
-  if(!propName&&nonDot.length>1&&nonDot[1]!==resId)propName=nonDot[1];
-  parsedData={resId:resId.trim(),propName:propName.trim(),custName:custName.trim(),fullResponse:response,companyName:company};
-  document.getElementById('previewResId').innerText=parsedData.resId||'—';
-  document.getElementById('previewProp').innerText=parsedData.propName||'—';
-  document.getElementById('previewCust').innerText=parsedData.custName||'—';
-  document.getElementById('previewComp').innerText=company||'—';
-  document.getElementById('output').value=[company,parsedData.resId,parsedData.propName,parsedData.custName,response].join('\t');
+
+  // Assign remaining candidates cleanly
+  const remaining = candidates.filter(c => c !== propName);
+  if (!custName && remaining.length) {
+    // If the first candidate looks like a property/code/address/multi-word title with digits
+    // and there's a second candidate that looks like a person's name (2-3 words, no digits)
+    const looksLikePerson = s => /^[A-Za-zÀ-ÿ'’.-]+(?:\s+[A-Za-zÀ-ÿ'’.-]+){1,2}$/.test(s) && !/\d/.test(s);
+    const firstIsPerson = looksLikePerson(candidates[0]);
+    const secondIsPerson = candidates[1] && looksLikePerson(candidates[1]);
+
+    if (!firstIsPerson && secondIsPerson && !propName) {
+      propName = candidates[0];
+      custName = candidates[1];
+    } else {
+      custName = remaining[0] || '';
+      if (!propName && remaining[1]) {
+        propName = remaining[1];
+      }
+    }
+  }
+
+  parsedData = {
+    resId: resId.trim(),
+    propName: propName.trim(),
+    custName: custName.trim(),
+    fullResponse: response,
+    companyName: company
+  };
+
+  document.getElementById('previewResId').innerText = parsedData.resId || '—';
+  document.getElementById('previewProp').innerText = parsedData.propName || '—';
+  document.getElementById('previewCust').innerText = parsedData.custName || '—';
+  document.getElementById('previewComp').innerText = company || '—';
+  document.getElementById('output').value = [
+    company,
+    parsedData.resId,
+    parsedData.propName,
+    parsedData.custName,
+    response
+  ].join('\t');
 }
 
+  
 function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 function copyTableToClipboard(){
@@ -309,42 +377,68 @@ function resetAll(){
 
 /* ---------------- HOST MESSAGE WORKFLOW ---------------- */
 const hostFields=['hostGuestName','hostResCode','hostProperty','hostCheckin','hostCheckout'];
-function parseHostReservation(){
-  const raw=document.getElementById('hostReservationRaw').value;
-  const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  if(!lines.length)return;
-  const cleaned=lines.filter(x=>x!=='·'&&x!=='•');
-  let name='',property='',resCode='',dateLine='';
-  const datePattern=/([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})\s*(?:-|–|to)\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i;
-  for(const line of cleaned){
-    const match=line.match(datePattern);
-    if(match){dateLine=line;break;}
-  }
-  if(cleaned.length)name=cleaned[0];
-  const propIndex=cleaned.findIndex(x=>/^property information$/i.test(x));
-  if(propIndex>0)property=cleaned[propIndex-1];
-  if(!property){
-    const dateIndex=dateLine?cleaned.indexOf(dateLine):-1;
-    if(dateIndex>0){
-      for(let i=dateIndex-1;i>=0;i--){
-        if(!/^property information$/i.test(cleaned[i])&&!/^\d+$/.test(cleaned[i])){property=cleaned[i];break;}
-      }
+function parseHostReservation() {
+  const raw = document.getElementById('hostReservationRaw').value;
+  const lines = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return;
+
+  const cleaned = lines.filter(x => x !== '·' && x !== '•');
+  const datePattern = /([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})\s*(?:-|–|to)\s*([A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/i;
+  const looksLikePerson = s => /^[A-Za-zÀ-ÿ'’.-]+(?:\s+[A-Za-zÀ-ÿ'’.-]+){1,2}$/.test(s) && !/\d/.test(s);
+
+  let name = '';
+  let property = '';
+  let resCode = '';
+  let dateLine = '';
+
+  for (const line of cleaned) {
+    if (datePattern.test(line)) {
+      dateLine = line;
+      break;
     }
   }
-  const codeLine=cleaned.find(x=>/^(?:BC[-_])?[A-Za-z0-9][A-Za-z0-9-]{5,}$/i.test(x)&&x!==name&&x!==property);
-  if(codeLine)resCode=codeLine;
-  setIfPresent('hostGuestName',name);
-  setIfPresent('hostProperty',property);
-  setIfPresent('hostResCode',resCode);
-  if(dateLine){
-    const match=dateLine.match(datePattern);
-    const inDate=parseFlexibleDate(match[1]);
-    const outDate=parseFlexibleDate(match[2]);
-    if(inDate)setIfPresent('hostCheckin',inDate);
-    if(outDate)setIfPresent('hostCheckout',outDate);
+
+  const codeLine = cleaned.find(x => /^(?:BC[-_])?[A-Za-z0-9][A-Za-z0-9-]{5,}$/i.test(x) && !looksLikePerson(x));
+  if (codeLine) resCode = codeLine;
+
+  const propIndex = cleaned.findIndex(x => /^property information$/i.test(x));
+  if (propIndex > 0) {
+    property = cleaned[propIndex - 1];
+  }
+
+  const nonMeta = cleaned.filter(x =>
+    x !== dateLine &&
+    x !== resCode &&
+    !/^property information$/i.test(x) &&
+    !/^\d+$/.test(x)
+  );
+
+  const personLine = nonMeta.find(looksLikePerson);
+  if (personLine) {
+    name = personLine;
+  } else if (nonMeta.length) {
+    name = nonMeta[0];
+  }
+
+  if (!property) {
+    const otherLines = nonMeta.filter(x => x !== name);
+    if (otherLines.length) property = otherLines[0];
+  }
+
+  setIfPresent('hostGuestName', name);
+  setIfPresent('hostProperty', property);
+  setIfPresent('hostResCode', resCode);
+
+  if (dateLine) {
+    const match = dateLine.match(datePattern);
+    const inDate = parseFlexibleDate(match[1]);
+    const outDate = parseFlexibleDate(match[2]);
+    if (inDate) setIfPresent('hostCheckin', inDate);
+    if (outDate) setIfPresent('hostCheckout', outDate);
   }
   validateHostDates();
 }
+  
 function setIfPresent(id,value){
   if(value&&document.getElementById(id))document.getElementById(id).value=value;
 }
