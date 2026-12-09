@@ -235,80 +235,51 @@ function processData() {
   const response = document.getElementById('rawResponse').value;
   const company = document.getElementById('companyInput').value.trim();
 
-  const knownCompanies = new Set(
-    Array.from(document.querySelectorAll('#companyList option')).map(o => o.value.trim().toLowerCase())
-  );
-
+  // Split into clean non-empty lines, keeping dot separators for structure
   const lines = raw
-    .split('\n')
+    .split(/\r?\n/)
     .map(l => l.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
 
-  const monthRegex = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
-  const codeRegex = /^(?:BC[-_])?[A-Z0-9]{6,15}$/i;
+  // Word-boundary month check so "Janis", "June", "Margaret", "May" are NOT treated as dates
+  const dateLineRegex = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2}|\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\b|\d{1,2}\/\d{1,2}\/\d{2,4}/i;
+  const resCodeRegex = /^(?:BC[-_])?[A-Za-z0-9][A-Za-z0-9-]{5,18}$/;
 
   let resId = '';
   let propName = '';
   let custName = '';
-  const candidates = [];
+  const contentLines = [];
 
   for (const line of lines) {
     const lower = line.toLowerCase();
+
+    // Skip separators, icons, labels, pure guest/night numbers, and date ranges
     if (
       line === '·' ||
       line === '•' ||
       lower.includes('svg') ||
-      lower.includes('property information') ||
+      lower === 'property information' ||
       /^\d+$/.test(line) ||
-      monthRegex.test(line) ||
-      /\b20\d{2}\b/.test(line) ||
-      /\d{1,2}\/\d{1,2}/.test(line)
+      dateLineRegex.test(line)
     ) {
       continue;
     }
 
-    if (!resId && ((line.includes('-') && line.length >= 7 && !line.includes(' ')) || codeRegex.test(line))) {
+    // Match reservation ID (e.g., BC-R69koBRAR or HMEDAKZETP)
+    // Must contain at least one digit or hyphen so normal names/properties aren't caught
+    if (!resId && !line.includes(' ') && resCodeRegex.test(line) && (/\d/.test(line) || line.includes('-'))) {
       resId = line;
       continue;
     }
 
-    if (knownCompanies.has(lower)) {
-      continue;
-    }
-
-    candidates.push(line);
+    contentLines.push(line);
   }
 
-  // If a line appears right after a dot separator and looks like a listing/property title,
-  // prefer that for propName and take the remaining person-like line for custName.
-  for (let i = 0; i < lines.length - 1; i++) {
-    if (lines[i] === '·' || lines[i] === '•') {
-      const next = lines[i + 1];
-      if (candidates.includes(next) && !propName) {
-        propName = next;
-      }
-    }
-  }
-
-  // Assign remaining candidates cleanly
-  const remaining = candidates.filter(c => c !== propName);
-  if (!custName && remaining.length) {
-    // If the first candidate looks like a property/code/address/multi-word title with digits
-    // and there's a second candidate that looks like a person's name (2-3 words, no digits)
-    const looksLikePerson = s => /^[A-Za-zÀ-ÿ'’.-]+(?:\s+[A-Za-zÀ-ÿ'’.-]+){1,2}$/.test(s) && !/\d/.test(s);
-    const firstIsPerson = looksLikePerson(candidates[0]);
-    const secondIsPerson = candidates[1] && looksLikePerson(candidates[1]);
-
-    if (!firstIsPerson && secondIsPerson && !propName) {
-      propName = candidates[0];
-      custName = candidates[1];
-    } else {
-      custName = remaining[0] || '';
-      if (!propName && remaining[1]) {
-        propName = remaining[1];
-      }
-    }
-  }
+  // In Airbnb/PMS snippets:
+  // contentLines[0] = Guest Name ("Janis Whitlock")
+  // contentLines[1] = Property Name ("LANSDOWN 3")
+  if (contentLines.length >= 1) custName = contentLines[0];
+  if (contentLines.length >= 2) propName = contentLines[1];
 
   parsedData = {
     resId: resId.trim(),
@@ -330,7 +301,6 @@ function processData() {
     response
   ].join('\t');
 }
-
   
 function escapeHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
